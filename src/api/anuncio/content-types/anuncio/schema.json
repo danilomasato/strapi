@@ -93,7 +93,8 @@
         "i18n": {
           "localized": true
         }
-      }
+      },
+      "required": false
     },
     "Area_Terreno": {
       "type": "customField",
