@@ -19,6 +19,9 @@ function isVania(user) {
     .filter(Boolean).map(v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
   return values.some(v => v.includes('vania') || v.includes('albuquerque'));
 }
+function isMasato(user) {
+  return String(user?.email || '').trim().toLowerCase() === 'masatokoga32@gmail.com';
+}
 function recordOwner(record) {
   const creator = record?.createdBy;
   if (creator?.id != null) return String(creator.id);
@@ -119,6 +122,14 @@ async function setOwner(strapi, documentId, ownerId) {
   owners[String(documentId)] = String(ownerId);
   await store.set({ key: OWNER_STORE_KEY, value: owners });
 }
+function canView(ctx, record, owners) {
+  const user = currentUser(ctx);
+  if (isVania(user) || isMasato(user)) return true;
+  const id = userId(user);
+  if (!id) return false;
+  const owner = owners[String(record?.documentId)] || recordOwner(record);
+  return owner != null && String(owner) === id;
+}
 function canAccess(ctx, record, owners) {
   const user = currentUser(ctx);
   if (isVania(user)) return true;
@@ -143,7 +154,7 @@ module.exports = ({ strapi }) => ({
       for (const record of publishedRecords || []) if (record?.documentId) byDocumentId.set(record.documentId, { ...record, publishedAt: record.publishedAt || null, publicationStatus: 'published' });
       for (const record of draftRecords || []) if (record?.documentId && !byDocumentId.has(record.documentId)) byDocumentId.set(record.documentId, { ...record, publishedAt: null, publicationStatus: 'draft' });
       const all = Array.from(byDocumentId.values()).sort((a, b) => new Date(b.updatedAt || b.publishedAt || 0) - new Date(a.updatedAt || a.publishedAt || 0));
-      const results = all.filter(record => canAccess(ctx, record, owners));
+      const results = all.filter(record => canView(ctx, record, owners));
       ctx.body = { results, total: results.length };
     } catch (error) {
       strapi.log.error('Erro ao carregar anúncios:', error);
@@ -166,7 +177,7 @@ module.exports = ({ strapi }) => ({
       // Diagnóstico temporário: usa as versões separadas para não confundir
       // o publishedAt da versão publicada com o da versão draft.
       await logAnnouncementOwnershipDiagnostic(strapi, ctx, published, draft, owners);
-      if (!canAccess(ctx, result, owners)) return deny(ctx);
+      if (!canView(ctx, result, owners)) return deny(ctx);
       for (const key of ['codigo', 'media_folder_id', 'nome_exibicao', 'sortOrder']) if (result[key] == null || result[key] === '') result[key] = published?.[key] ?? draft?.[key] ?? result[key];
       result.publicationStatus = published ? 'published' : 'draft';
       result.publishedAt = published?.publishedAt || null;
