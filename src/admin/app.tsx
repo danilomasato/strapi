@@ -107,6 +107,10 @@ export default {
   bootstrap(app) {
     console.log('Admin inicializado com novas traduções');
 
+    // Permite exibir os menus nativos sem alterar o comportamento padrão.
+    const mostrarMenusNativos =
+      new URLSearchParams(window.location.search).get('mostrarMenusNativos') === '1';
+
     const style = document.createElement('style');
 
     style.innerHTML = `
@@ -342,6 +346,65 @@ export default {
 
     document.head.appendChild(style);
 
+    // No modo de visualização, reexibe os itens nativos da navegação.
+    // As regras personalizadas de ocultação continuam intactas e só são
+    // neutralizadas visualmente enquanto mostrarMenusNativos=1 estiver na URL.
+    if (mostrarMenusNativos) {
+      const nativeMenusStyle = document.createElement('style');
+      nativeMenusStyle.innerHTML = `
+        /* Seções principais da navegação lateral */
+        #strapi nav[aria-label="Configurações"],
+        #strapi nav[aria-label="Conteúdo"] {
+          display: flex !important;
+          visibility: visible !important;
+        }
+
+        /* Itens nativos escondidos por seletores de menu do app.tsx/app.css */
+        #strapi nav li,
+        #strapi nav li:first-child,
+        #strapi nav li:nth-child(n),
+        #strapi nav li > a,
+        #strapi nav li > button,
+        #strapi nav a[href*="/content-manager"],
+        #strapi nav a[href*="/plugins/upload"],
+        #strapi nav a[href$="/upload"],
+        #strapi nav a[href$="/settings"],
+        #strapi nav a[href*="/settings/"],
+        #strapi nav a[href*="/deploy"],
+        #strapi nav a[href*="content-type-builder"],
+        #strapi nav a[href*="market.strapi.io"],
+        #strapi nav [data-tsa-corretores-item],
+        #strapi div[data-orientation="horizontal"] + div > ul > li,
+        #strapi > div > div > nav > div:nth-child(3) ul li,
+        #strapi div[data-radix-scroll-area-viewport] ul > li,
+        #strapi div[data-radix-scroll-area-viewport] ul > li > div,
+        #strapi div[data-radix-scroll-area-viewport] ul > li > a,
+        #strapi div[data-radix-scroll-area-viewport] ul > li a[href*="/content-manager"],
+        #strapi div[data-radix-scroll-area-viewport] a[href*="content-manager/collection-types"],
+        #strapi div[data-radix-scroll-area-viewport] a[href*="content-manager/single-types"],
+        #strapi div[data-radix-scroll-area-viewport] > div > div:nth-child(2) > ul > li:nth-child(1) > div > div > div > div:nth-child(2),
+        #strapi div[data-radix-scroll-area-viewport] > div > div:nth-child(2) > ul > li:nth-child(2) {
+          display: revert !important;
+          visibility: visible !important;
+        }
+
+        /* Recupera também os ícones e elementos internos afetados por regras antigas */
+        #strapi div[data-orientation="horizontal"] + div > ul > li:nth-child(2) svg path {
+          display: revert !important;
+          visibility: visible !important;
+        }
+
+        /* Restaura rótulos que o CSS personalizado oculta/renomeia no menu */
+        #strapi nav li span,
+        #strapi nav li svg,
+        #strapi div[data-radix-scroll-area-viewport] li span {
+          visibility: visible !important;
+          font-size: revert !important;
+        }
+      `;
+      document.head.appendChild(nativeMenusStyle);
+    }
+
     function docReady(fn: () => void) {
       if (
         document.readyState === "complete" ||
@@ -391,6 +454,8 @@ export default {
     }
 
     function updatePluginMenuVisibility() {
+      if (mostrarMenusNativos) return;
+
       const menus = document.querySelectorAll(
         'div[data-orientation="horizontal"] + div ul'
       );
