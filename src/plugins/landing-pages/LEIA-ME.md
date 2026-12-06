@@ -4,6 +4,7 @@ Plugin de administração para gerenciar a coleção `api::landing-page.landing-
 
 ## Recursos
 - Lista e edição de landing pages existentes.
+- Duplicação de uma landing page para um novo registro independente em rascunho, preservando textos, imagens, cards, galeria e configurações. A cópia recebe um subdomínio exclusivo, mas a Hostinger só é acionada quando ela for publicada.
 - Cadastro de dados gerais e seleção entre Template 1 e Template 2.
 - Campos do topo (Sub Título, Título, Descrição, Telefone e imagem de fundo), Conteúdo 1, Galeria e Infraestrutura e lazer.
 - Endereço do empreendimento em Dados gerais, utilizado pelo front-end para montar o mapa.
@@ -45,3 +46,14 @@ HOSTINGER_WEBSITE_DOMAIN=tudosobreap.com.br
 
 ### Correção CRUD administrativo
 As rotas administrativas `GET/POST /landing-pages/records`, `PUT/DELETE /landing-pages/records/:documentId` são implementadas no controller `hostinger.js` e usam `strapi.documents("api::landing-page.landing-page")`. O painel não precisa usar a Content API pública para criar/editar registros.
+
+
+### SSL automático também ao renomear
+
+Ao publicar ou republicar, o painel solicita o SSL explicitamente para o subdomínio atual, inclusive quando a Hostinger informa que ele já existe. Isso evita que o fluxo de renomeação pule a solicitação de certificado. O servidor repete a solicitação após 30 segundos, 2 minutos e 5 minutos para dar tempo à propagação do DNS. Essas tentativas são best-effort: a emissão final continua dependendo da validação e da disponibilidade da Hostinger.
+
+Rotas administrativas:
+- `POST /landing-pages/hostinger/subdomains/:subdomain/ssl/setup` — solicita a emissão e agenda novas tentativas.
+- `GET /landing-pages/hostinger/subdomains/:subdomain/ssl` — consulta o status quando a API da Hostinger disponibiliza essa informação.
+
+A rotina não exclui o subdomínio antigo antes de solicitar o SSL para o novo e não desfaz a publicação se o SSL ainda estiver pendente.

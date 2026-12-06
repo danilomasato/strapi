@@ -321,6 +321,21 @@ const LandingPages = () => {
             throw new Error(`A landing page foi publicada, mas a configuração do subdomínio falhou: ${hostingerMessage}`);
           }
         }
+
+        // Solicita o SSL explicitamente também quando o subdomínio já existia.
+        // Isso cobre especialmente a renomeação de uma landing page.
+        try {
+          const sslResponse = await post(`/landing-pages/hostinger/subdomains/${encodeURIComponent(newSubdomain)}/ssl/setup`);
+          const sslData = sslResponse.data?.ssl;
+          if (sslData?.status === 'pending') {
+            toggleNotification({ type: 'warning', message: `Subdomínio configurado. A Hostinger continuará tentando emitir o SSL para ${newSubdomain}.tudosobreap.com.br automaticamente.` });
+          }
+        } catch (sslError: any) {
+          // Não bloqueia a publicação: o subdomínio já está configurado e o SSL
+          // pode ser emitido automaticamente pela Hostinger após o DNS propagar.
+          const sslMessage = sslError?.response?.data?.error || sslError?.message || '';
+          toggleNotification({ type: 'warning', message: `Landing page publicada, mas não foi possível iniciar o SSL automaticamente: ${sslMessage}` });
+        }
       }
 
       if (oldSubdomain && oldSubdomain.toLowerCase() !== newSubdomain) {
@@ -458,6 +473,31 @@ const LandingPages = () => {
     </Box>
   );
 
+  const duplicateItem = async (item: any) => {
+    const a = item.attributes ?? item;
+    const id = item.documentId ?? String(item.id);
+    const name = a.nomeEmpreendimento || a.subdominio || 'esta landing page';
+    setOpenActionMenu(null);
+    if (!window.confirm(`Deseja duplicar "${name}"? Será criada uma cópia independente como rascunho. A página original continuará publicada e nenhum subdomínio será criado na Hostinger até você publicar a cópia.`)) return;
+
+    setLoading(true);
+    setError('');
+    try {
+      await post(`${API}/${encodeURIComponent(id)}/duplicate`, {});
+      await loadItems();
+      toggleNotification({
+        type: 'success',
+        message: 'Cópia criada como rascunho. Abra a cópia, altere o Tipo de template para Template 2 e publique quando estiver pronta.',
+      });
+    } catch (e: any) {
+      const message = e?.response?.data?.error || e?.response?.data?.message || e?.message || 'Erro desconhecido.';
+      setError(`Não foi possível duplicar a landing page: ${message}`);
+      toggleNotification({ type: 'warning', message: `Falha ao duplicar a landing page: ${message}` });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const deleteItem = async (item: any) => {
     const a = item.attributes ?? item;
     const id = item.documentId ?? String(item.id);
@@ -570,7 +610,7 @@ const LandingPages = () => {
                 return <article className="lp-record-card" key={id}>
                   <div className="lp-record-identity"><div className="lp-record-thumb">{coverUrl ? <img src={coverUrl} alt={`Imagem de ${a.nomeEmpreendimento || 'landing page'}`} /> : <span aria-hidden="true">▧</span>}</div><div className="lp-record-name"><strong>{a.nomeEmpreendimento || 'Sem nome'}</strong><span>{a.subdominio || 'Subdomínio não definido'}</span></div></div>
                   <div className="lp-record-status"><span className={`lp-status-pill ${published ? 'is-published' : 'is-draft'}`}><i />{published ? 'Publicado' : 'Rascunho'}</span><span className="lp-updated-label">Atualizado em:</span><time>{formatUpdatedAt(a.updatedAt)}</time></div>
-                  <div className="lp-record-actions"><button className="lp-view-button" onClick={() => visualizeItem(item)} disabled={!a.subdominio}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Visualizar</button><button className="lp-edit-button" onClick={() => editItem(item)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L20 7.4 16.6 4 4.8 15.8 4 20Z"/></svg>Editar</button><div className="lp-more-wrap"><button className="lp-more-button" onClick={() => setOpenActionMenu(openActionMenu === id ? null : id)} aria-label={`Mais ações para ${a.nomeEmpreendimento || 'landing page'}`} aria-expanded={openActionMenu === id}>⋮</button>{openActionMenu === id && <><button className="lp-menu-dismiss" aria-label="Fechar menu" onClick={() => setOpenActionMenu(null)} /><div className="lp-action-menu"><button onClick={() => { setOpenActionMenu(null); deleteItem(item); }}>Excluir landing page</button></div></>}</div></div>
+                  <div className="lp-record-actions"><button className="lp-view-button" onClick={() => visualizeItem(item)} disabled={!a.subdominio}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Visualizar</button><button className="lp-edit-button" onClick={() => editItem(item)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L20 7.4 16.6 4 4.8 15.8 4 20Z"/></svg>Editar</button><div className="lp-more-wrap"><button className="lp-more-button" onClick={() => setOpenActionMenu(openActionMenu === id ? null : id)} aria-label={`Mais ações para ${a.nomeEmpreendimento || 'landing page'}`} aria-expanded={openActionMenu === id}>⋮</button>{openActionMenu === id && <><button className="lp-menu-dismiss" aria-label="Fechar menu" onClick={() => setOpenActionMenu(null)} /><div className="lp-action-menu"><button className="lp-duplicate-action" onClick={() => duplicateItem(item)}>Duplicar landing page</button><button onClick={() => { setOpenActionMenu(null); deleteItem(item); }}>Excluir landing page</button></div></>}</div></div>
                 </article>;
               })}
             </div>
