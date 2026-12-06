@@ -27,3 +27,10 @@
 /* Tela de detalhes do pagamento */
 .gp-detail-panel{padding:26px 28px}.gp-detail-status{display:flex;align-items:center;gap:13px;margin:22px 0 4px;padding:17px 19px;border:1px solid #e9e9f6;border-radius:11px;background:#fafaff}.gp-detail-status strong{margin-left:auto;color:#20245a;font-size:23px;font-weight:800}.gp-detail-status small{color:#9295ad;font-size:10px}.gp-detail-value{min-height:43px;display:flex;align-items:center;padding:10px 12px;border:1px solid #ececf5;border-radius:9px;background:#fafaff;color:#343866;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.gp-detail-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.gp-detail-note{margin-top:18px;padding:13px 15px;border:1px solid #e8e6fa;border-radius:9px;background:#f8f7ff;color:#66618c;font-size:11px;line-height:1.6}
 @media(max-width:720px){.gp-detail-panel{padding:19px 15px}.gp-detail-status{flex-wrap:wrap}.gp-detail-status strong{margin-left:auto}.gp-detail-status small{width:100%;text-align:right}}
+
+/* Ação de retorno sempre destacada no topo da ficha de pagamento. */
+.gp-detail-back-row{display:flex;align-items:center;justify-content:flex-start;margin:0 0 17px}
+.gp-back-button{min-height:40px;padding:0 15px;color:#5140d9;border-color:#dcd8fa;font-weight:750}
+.gp-back-button:hover{border-color:#bdb4f5;background:#f8f7ff;color:#4532cf}
+.gp-detail-panel>.gp-panel-heading{padding-bottom:21px}
+@media(max-width:520px){.gp-detail-back-row{margin-bottom:14px}.gp-back-button{width:100%}}

@@ -1,5 +1,19 @@
 import React from 'react';
-import './styles.css';
+import styles from './styles.css?inline';
+
+// Injeta os estilos no bundle JavaScript do plugin.
+// Assim, o painel de produção não depende de um arquivo CSS separado ser publicado.
+if (typeof document !== 'undefined') {
+  const styleId = 'gestao-pagamentos-admin-styles';
+  let styleElement = document.getElementById(styleId);
+  if (!styleElement) {
+    styleElement = document.createElement('style');
+    styleElement.id = styleId;
+    document.head.appendChild(styleElement);
+  }
+  styleElement.textContent = styles;
+}
+
 import PaymentIcon from './components/PaymentIcon/index.jsx';
 
 // Ícones SVG locais. Os logs de diagnóstico foram preservados.
@@ -85,7 +99,8 @@ function PaymentsApp() {
       {notice?<div className="gp-alert gp-alert-success"><Icon name="check"/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Fechar"><Icon name="close"/></button></div>:null}
       <div className="gp-stats"><article className="gp-stat"><span className="gp-stat-icon gp-stat-purple"><Icon name="receipt" size={20}/></span><div><small>COBRANÇAS LISTADAS</small><strong>{items.length}</strong><em>Registros encontrados</em></div></article><article className="gp-stat"><span className="gp-stat-icon gp-stat-green"><Icon name="check" size={20}/></span><div><small>PAGAS</small><strong>{paid}</strong><em>Confirmadas pelo banco</em></div></article><article className="gp-stat"><span className="gp-stat-icon gp-stat-blue"><Icon name="calendar" size={20}/></span><div><small>EM ABERTO</small><strong>{pending}</strong><em>Pendentes ou processando</em></div></article><article className="gp-stat"><span className="gp-stat-icon gp-stat-orange"><Icon name="alert" size={20}/></span><div><small>VENCIDAS</small><strong>{overdue}</strong><em>Aguardando regularização</em></div></article></div>
       {detail?<section className="gp-panel gp-form-panel gp-detail-panel">
-        <div className="gp-panel-heading"><div><span className="gp-eyebrow">CONSULTA DE COBRANÇA</span><h2>Detalhes do pagamento</h2><p>{detail.codigoSolicitacao||detail.seuNumero||'Pagamento selecionado'} · {pagamentosMock?'Registro fictício':'Registro real'}</p></div><button className="gp-btn gp-btn-outline" type="button" onClick={()=>{setDetail(null);setDetailEditing(false);}}>Voltar à listagem</button></div>
+        <div className="gp-detail-back-row"><button className="gp-btn gp-btn-outline gp-back-button" type="button" onClick={()=>{setDetail(null);setDetailEditing(false);setDetailForm({});setError('');setNotice('');}}><Icon name="arrow-left" size={16}/> Voltar para a lista de pagamentos</button></div>
+        <div className="gp-panel-heading"><div><span className="gp-eyebrow">CONSULTA DE COBRANÇA</span><h2>Detalhes do pagamento</h2><p>{detail.codigoSolicitacao||detail.seuNumero||'Pagamento selecionado'} · {pagamentosMock?'Registro fictício':'Registro real'}</p></div></div>
         <div className="gp-detail-status"><span className={`gp-status gp-status-${detail.situacao==='PAGO'?'paid':detail.situacao==='VENCIDO'||detail.situacao==='FALHA_EMISSAO'?'danger':detail.situacao==='EM_PROCESSAMENTO'?'progress':detail.situacao==='CANCELADO'?'muted':'pending'}`}>{statusLabel(detail.situacao)}</span><strong>{money(detail.valorNominal)}</strong><small>Valor nominal da cobrança</small></div>
         <form onSubmit={saveDetails}>
           <div className="gp-form-section"><div className="gp-section-title"><span><Icon name="user"/></span><div><h3>Dados do pagador</h3><p>Informações cadastrais registradas no sistema.</p></div></div><div className="gp-grid gp-grid-2">{detailField('pessoaPagadora','Nome / Razão social')}{detailField('documentoPagador','CPF / CNPJ')}{detailField('emailPagador','E-mail')}{detailField('telefonePagador','Telefone')}</div></div>
