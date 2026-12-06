@@ -500,7 +500,7 @@ export interface ApiAnuncioAnuncio extends Struct.CollectionTypeSchema {
         };
       }> &
       Schema.Attribute.DefaultTo<0>;
-    Ano_de_Construcao?: Schema.Attribute.Date &
+    Ano_de_Construcao: Schema.Attribute.Date &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
           localized: true;
