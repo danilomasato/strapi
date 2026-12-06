@@ -964,6 +964,54 @@ export interface PluginContentReleasesReleaseAction
   };
 }
 
+export interface PluginGestaoPagamentosCobranca
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'gp_cobrancas';
+  info: {
+    description: 'Cobran\u00E7as emitidas pelo plugin Gest\u00E3o de Pagamentos';
+    displayName: 'Cobran\u00E7a';
+    pluralName: 'cobrancas';
+    singularName: 'cobranca';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    codigoBarras: Schema.Attribute.String;
+    codigoSolicitacao: Schema.Attribute.String & Schema.Attribute.Unique;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    dataSituacao: Schema.Attribute.DateTime;
+    dataVencimento: Schema.Attribute.Date & Schema.Attribute.Required;
+    documentoPagador: Schema.Attribute.String;
+    emailPagador: Schema.Attribute.Email;
+    linhaDigitavel: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::gestao-pagamentos.cobranca'
+    > &
+      Schema.Attribute.Private;
+    observacao: Schema.Attribute.Text;
+    origemRecebimento: Schema.Attribute.String;
+    payloadInter: Schema.Attribute.JSON;
+    pdfUrl: Schema.Attribute.String;
+    pessoaPagadora: Schema.Attribute.String & Schema.Attribute.Required;
+    pixCopiaECola: Schema.Attribute.Text;
+    publishedAt: Schema.Attribute.DateTime;
+    seuNumero: Schema.Attribute.String;
+    situacao: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'EM_PROCESSAMENTO'>;
+    telefonePagador: Schema.Attribute.String;
+    txid: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    valorNominal: Schema.Attribute.Decimal & Schema.Attribute.Required;
+  };
+}
+
 export interface PluginI18NLocale extends Struct.CollectionTypeSchema {
   collectionName: 'i18n_locale';
   info: {
@@ -1426,6 +1474,7 @@ declare module '@strapi/strapi' {
       'api::tipo.tipo': ApiTipoTipo;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
+      'plugin::gestao-pagamentos.cobranca': PluginGestaoPagamentosCobranca;
       'plugin::i18n.locale': PluginI18NLocale;
       'plugin::review-workflows.workflow': PluginReviewWorkflowsWorkflow;
       'plugin::review-workflows.workflow-stage': PluginReviewWorkflowsWorkflowStage;

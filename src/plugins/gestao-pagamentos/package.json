@@ -1,0 +1,9 @@
+{
+  "name": "strapi-plugin-gestao-pagamentos",
+  "version": "1.0.0",
+  "description": "Gestão de pagamentos e cobranças via Banco Inter para Strapi 5",
+  "main": "strapi-server.js",
+  "strapi": {"kind":"plugin","name":"gestao-pagamentos","displayName":"Gestão de Pagamentos"},
+  "engines": {"node": ">=18.0.0"},
+  "peerDependencies": {"@strapi/strapi": ">=5.0.0", "react": ">=18.0.0", "react-dom": ">=18.0.0"}
+}

@@ -32,4 +32,8 @@ export default ({env}) => ({
     enabled: true,
     resolve: './src/plugins/anuncios-admin',
   },
+  'gestao-pagamentos': {
+    enabled: true,
+    resolve: './src/plugins/gestao-pagamentos',
+  },
 });
