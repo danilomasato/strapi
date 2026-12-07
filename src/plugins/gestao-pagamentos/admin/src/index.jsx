@@ -52,38 +52,99 @@ const csvCell = (value) => {
   return `\"${safe.replace(/\"/g, '\"\"')}\"`;
 };
 const createReceiptPdf = (charge, payer, simulated) => {
+  // Recibo interno com layout editorial. Não representa comprovante bancário oficial.
   const ascii = (value) => String(value ?? '—').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '');
   const esc = (value) => ascii(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-  const lines = [
-    ['TSA IMOVEIS', 18, true],
-    [simulated ? 'COMPROVANTE DE PAGAMENTO - SIMULACAO' : 'RECIBO INTERNO DE PAGAMENTO', 12, true],
-    ['Documento demonstrativo de registro de pagamento', 9, false],
-    ['DADOS DO PAGADOR', 11, true],
-    [`Nome / Razao social: ${payer?.pessoaPagadora || charge.pessoaPagadora || '—'}`, 10, false],
-    [`CPF / CNPJ: ${payer?.documentoPagador || charge.documentoPagador || '—'}`, 10, false],
-    ['DADOS DA MENSALIDADE', 11, true],
-    [`Identificador: ${charge.seuNumero || charge.codigoSolicitacao || charge.documentId || '—'}`, 10, false],
-    [`Descricao: ${charge.mensagem || 'Mensalidade'}`, 10, false],
-    [`Valor pago: ${money(charge.valorNominal)}`, 12, true],
-    [`Vencimento: ${date(charge.dataVencimento)}`, 10, false],
-    [`Data do pagamento / confirmacao: ${charge.dataSituacao ? new Date(charge.dataSituacao).toLocaleString('pt-BR') : 'Nao informada no registro'}`, 10, false],
-    [`Forma de recebimento: ${charge.origemRecebimento || 'Nao informada'}`, 10, false],
-    [`Situacao registrada: ${statusLabel(charge.situacao)}`, 10, false],
-    ['INFORMACOES IMPORTANTES', 11, true],
-    [simulated ? 'SIMULACAO: dados ficticios para demonstracao. Nao houve transacao bancaria.' : 'Este documento e um recibo interno gerado pelo sistema a partir do status registrado.', 9, false],
-    [simulated ? 'Sem validade bancaria e sem confirmacao de transacao real.' : 'Nao substitui comprovante oficial emitido pela instituicao financeira.', 9, false],
-    [`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 8, false],
-  ];
-  let y = 790;
-  const commands = ['0.12 0.20 0.32 rg', 'BT'];
-  lines.forEach(([value, size, bold], index) => {
-    if (index === 1 || index === 3 || index === 6 || index === 14) y -= 20;
-    else y -= index === 0 ? 0 : 15;
-    commands.push(`/${bold ? 'F2' : 'F1'} ${size} Tf 1 0 0 1 48 ${y} Tm (${esc(value)}) Tj`);
-  });
-  commands.push('ET');
-  if (simulated) commands.push('BT /F2 42 Tf 0.88 g 125 390 Td (SIMULACAO) Tj ET');
-  const stream = commands.join('\n');
+  const fit = (value, max = 68) => {
+    const text = ascii(value || '—');
+    return text.length > max ? `${text.slice(0, max - 3)}...` : text;
+  };
+  const fmtDateTime = (value) => {
+    if (!value) return 'Nao informada no registro';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('pt-BR');
+  };
+  const id = charge.seuNumero || charge.codigoSolicitacao || charge.documentId || '—';
+  const payerName = payer?.pessoaPagadora || charge.pessoaPagadora || '—';
+  const payerDoc = payer?.documentoPagador || charge.documentoPagador || '—';
+  const paidAt = charge.dataSituacao || charge.dataPagamento || charge.dataRecebimento;
+  const receiptCode = `TSA-${String(id).replace(/[^a-zA-Z0-9]/g, '').slice(-16) || 'PAGAMENTO'}`;
+  const ops = [];
+  const color = (r, g, b) => `${r} ${g} ${b}`;
+  const rect = (x, y, w, h, fill, stroke = null, lineWidth = 1) => {
+    if (fill) ops.push(`${color(...fill)} rg`);
+    if (stroke) { ops.push(`${color(...stroke)} RG`, `${lineWidth} w`); }
+    ops.push(`${x} ${y} ${w} ${h} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'}`);
+  };
+  const line = (x1, y1, x2, y2, stroke = [0.87, 0.90, 0.93], width = 1) => {
+    ops.push(`${color(...stroke)} RG`, `${width} w`, `${x1} ${y1} m ${x2} ${y2} l S`);
+  };
+  const text = (value, x, y, size = 9, bold = false, fill = [0.16, 0.21, 0.28]) => {
+    ops.push(`${color(...fill)} rg`, `BT /${bold ? 'F2' : 'F1'} ${size} Tf 1 0 0 1 ${x} ${y} Tm (${esc(value)}) Tj ET`);
+  };
+  const labelValue = (label, value, x, y, max = 38) => {
+    text(label.toUpperCase(), x, y, 7, true, [0.48, 0.54, 0.61]);
+    text(fit(value, max), x, y - 16, 9, true, [0.13, 0.18, 0.25]);
+  };
+
+  // Fundo e cabeçalho institucional
+  rect(0, 682, 595, 160, [0.08, 0.14, 0.23]);
+  rect(38, 792, 34, 26, [0.20, 0.55, 0.78]);
+  text('TSA', 44, 800, 12, true, [1, 1, 1]);
+  text('TSA IMOVEIS', 82, 805, 13, true, [1, 1, 1]);
+  text('GESTAO DE RECEBIMENTOS', 82, 790, 7, true, [0.70, 0.79, 0.87]);
+  text(simulated ? 'COMPROVANTE DE PAGAMENTO' : 'RECIBO DE PAGAMENTO', 38, 748, 18, true, [1, 1, 1]);
+  text('Registro de recebimento', 38, 729, 9, false, [0.79, 0.84, 0.89]);
+  rect(440, 733, 117, 25, [0.10, 0.39, 0.29]);
+  text('PAGAMENTO CONFIRMADO', 449, 742, 7, true, [0.88, 1, 0.94]);
+  text(`DOCUMENTO ${receiptCode}`, 38, 700, 8, true, [0.79, 0.84, 0.89]);
+
+  // Valor em destaque
+  rect(38, 585, 519, 76, [0.97, 0.98, 0.99], [0.88, 0.91, 0.94]);
+  text('VALOR RECEBIDO', 56, 638, 8, true, [0.43, 0.49, 0.56]);
+  text(money(charge.valorNominal), 56, 608, 24, true, [0.08, 0.34, 0.27]);
+  text(`Forma de recebimento: ${fit(charge.origemRecebimento || 'Nao informada', 30)}`, 365, 617, 8, true, [0.25, 0.32, 0.40]);
+  text(`Data de confirmacao: ${fit(fmtDateTime(paidAt), 30)}`, 365, 601, 7, false, [0.43, 0.49, 0.56]);
+
+  // Pagador
+  text('DADOS DO PAGADOR', 38, 553, 9, true, [0.08, 0.14, 0.23]);
+  line(38, 542, 557, 542);
+  labelValue('Nome / razao social', payerName, 38, 524, 64);
+  labelValue('CPF / CNPJ', payerDoc, 330, 524, 32);
+
+  // Cobrança
+  text('IDENTIFICACAO DA COBRANCA', 38, 475, 9, true, [0.08, 0.14, 0.23]);
+  line(38, 464, 557, 464);
+  labelValue('Identificador / mensalidade', id, 38, 446, 40);
+  labelValue('Vencimento', date(charge.dataVencimento), 330, 446, 25);
+  labelValue('Descricao', charge.mensagem || 'Mensalidade', 38, 403, 64);
+  labelValue('Situacao registrada', statusLabel(charge.situacao), 330, 403, 25);
+
+  // Confirmação / rastreabilidade
+  rect(38, 270, 519, 82, [0.97, 0.98, 0.99], [0.88, 0.91, 0.94]);
+  text('REGISTRO DE RECEBIMENTO', 56, 332, 8, true, [0.08, 0.14, 0.23]);
+  text('Este recibo documenta o pagamento conforme os dados registrados no sistema.', 56, 313, 8, false, [0.29, 0.35, 0.42]);
+  text(`Identificador da cobranca: ${fit(charge.codigoSolicitacao || id, 52)}`, 56, 295, 8, false, [0.29, 0.35, 0.42]);
+  text(`Documento gerado em: ${new Date().toLocaleString('pt-BR')}`, 56, 280, 7, false, [0.48, 0.54, 0.61]);
+
+  // Rodapé de transparência
+  line(38, 239, 557, 239, [0.84, 0.88, 0.91]);
+  text('INFORMACOES IMPORTANTES', 38, 220, 8, true, [0.08, 0.14, 0.23]);
+  const disclaimer = simulated
+    ? 'SIMULACAO: dados ficticios para demonstracao. Nao houve transacao bancaria real.'
+    : 'Recibo interno emitido pela TSA Imoveis com base no status registrado no sistema.';
+  const disclaimer2 = simulated
+    ? 'Este documento nao possui validade bancaria e nao confirma liquidacao financeira.'
+    : 'Nao substitui o comprovante oficial ou extrato emitido pela instituicao financeira.';
+  text(disclaimer, 38, 202, 8, false, [0.36, 0.42, 0.49]);
+  text(disclaimer2, 38, 188, 8, false, [0.36, 0.42, 0.49]);
+  text('TSA IMOVEIS  |  Documento para fins de controle e conciliacao', 38, 55, 7, true, [0.48, 0.54, 0.61]);
+  text('Obrigado pela confianca.', 38, 40, 8, false, [0.48, 0.54, 0.61]);
+
+  if (simulated) {
+    ops.push('q', '0.91 0.92 0.94 rg', 'BT /F2 42 Tf 0.707 0.707 -0.707 0.707 100 300 Tm (SIMULACAO) Tj ET', 'Q');
+  }
+  const stream = ops.join('\n');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
