@@ -968,7 +968,7 @@ export interface PluginGestaoPagamentosAgendamento
   extends Struct.CollectionTypeSchema {
   collectionName: 'gp_agendamentos';
   info: {
-    description: 'Programa\u00E7\u00E3o recorrente de cobran\u00E7as por pagador';
+    description: 'Programa\u00E7\u00E3o recorrente de cobran\u00E7as por locat\u00E1rio';
     displayName: 'Agendamento de cobran\u00E7a';
     pluralName: 'agendamentos';
     singularName: 'agendamento';

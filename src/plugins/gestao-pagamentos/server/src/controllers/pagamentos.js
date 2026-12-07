@@ -72,7 +72,7 @@ module.exports = ({ strapi }) => ({
   async payerHistory(ctx) {
     return traced(strapi, 'GET /pagadores/:documento/cobrancas', async () => {
       const documento = cleanDigits(ctx.params.documento);
-      if (![11, 14].includes(documento.length)) throw new ValidationError('CPF ou CNPJ do pagador inválido.');
+      if (![11, 14].includes(documento.length)) throw new ValidationError('CPF ou CNPJ do locatário inválido.');
       const filters = { documentoPagador: documento };
       const total = await strapi.documents(UID).count({ filters });
       const pageSize = 100;
@@ -121,12 +121,12 @@ module.exports = ({ strapi }) => ({
     const body = ctx.request.body || {};
     const nome = String(body.pessoaPagadora || '').trim();
     const documento = cleanDigits(body.documentoPagador);
-    if (!nome) throw new ValidationError('Informe o nome do pagador.');
+    if (!nome) throw new ValidationError('Informe o nome do locatário.');
     if (![11, 14].includes(documento.length)) throw new ValidationError('Informe um CPF ou CNPJ válido.');
     const valor = toMoney(body.valorNominal);
     const vencimento = toISODate(body.dataVencimento);
     const seuNumero = String(body.seuNumero || `TSA-${Date.now()}`).slice(0, 15);
-    const pagador = {
+    const locatário = {
       cpfCnpj: documento,
       tipoPessoa: documento.length === 11 ? 'FISICA' : 'JURIDICA',
       nome,
@@ -139,7 +139,7 @@ module.exports = ({ strapi }) => ({
       valorNominal: valor,
       dataVencimento: vencimento,
       numDiasAgenda: Number(body.numDiasAgenda || 60),
-      pagador,
+      locatário,
       formasRecebimento: Array.isArray(body.formasRecebimento) && body.formasRecebimento.length ? body.formasRecebimento : ['BOLETO', 'PIX'],
       ...(body.mensagem ? { mensagem: String(body.mensagem).slice(0, 100) } : {})
     };

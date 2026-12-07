@@ -2,7 +2,7 @@
 module.exports = {
   schema: {
     kind: 'collectionType', collectionName: 'gp_agendamentos',
-    info: { singularName: 'agendamento', pluralName: 'agendamentos', displayName: 'Agendamento de cobrança', description: 'Programação recorrente de cobranças por pagador' },
+    info: { singularName: 'agendamento', pluralName: 'agendamentos', displayName: 'Agendamento de cobrança', description: 'Programação recorrente de cobranças por locatário' },
     options: { draftAndPublish: false },
     attributes: {
       nome: { type: 'string', required: true }, pessoaPagadora: { type: 'string', required: true }, documentoPagador: { type: 'string', required: true },

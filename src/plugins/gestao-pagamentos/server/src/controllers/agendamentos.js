@@ -28,7 +28,7 @@ module.exports = ({ strapi }) => ({
   },
   async create(ctx) {
     const b = ctx.request.body || {}; const doc = digits(b.documentoPagador);
-    if (!String(b.pessoaPagadora || '').trim()) throw new ValidationError('Informe o pagador.');
+    if (!String(b.pessoaPagadora || '').trim()) throw new ValidationError('Informe o locatário.');
     if (![11,14].includes(doc.length)) throw new ValidationError('Informe um CPF ou CNPJ válido.');
     if (!iso(b.proximaExecucao)) throw new ValidationError('Informe a data da primeira cobrança.');
     if (b.dataFim && (!iso(b.dataFim) || b.dataFim < b.proximaExecucao)) throw new ValidationError('A data final deve ser igual ou posterior à primeira cobrança.');
@@ -51,7 +51,7 @@ module.exports = ({ strapi }) => ({
     ['nome','emailPagador','telefonePagador','mensagem'].forEach(k => { if (Object.prototype.hasOwnProperty.call(b,k)) data[k] = b[k] || null; });
     if (Object.prototype.hasOwnProperty.call(b,'pessoaPagadora')) {
       const nome = String(b.pessoaPagadora || '').trim();
-      if (!nome) throw new ValidationError('Informe o nome do pagador.');
+      if (!nome) throw new ValidationError('Informe o nome do locatário.');
       data.pessoaPagadora = nome;
     }
     if (Object.prototype.hasOwnProperty.call(b,'documentoPagador')) {
