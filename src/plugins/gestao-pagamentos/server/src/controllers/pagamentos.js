@@ -69,6 +69,26 @@ module.exports = ({ strapi }) => ({
     return { data: result, meta: { pagination: { page: Number(page), pageSize: Number(pageSize), total, pageCount: Math.ceil(total / Number(pageSize)) } } };
     });
   },
+  async payerHistory(ctx) {
+    return traced(strapi, 'GET /pagadores/:documento/cobrancas', async () => {
+      const documento = cleanDigits(ctx.params.documento);
+      if (![11, 14].includes(documento.length)) throw new ValidationError('CPF ou CNPJ do pagador inválido.');
+      const filters = { documentoPagador: documento };
+      const total = await strapi.documents(UID).count({ filters });
+      const pageSize = 100;
+      const pages = Math.ceil(total / pageSize);
+      const data = [];
+      for (let page = 1; page <= pages; page += 1) {
+        const batch = await strapi.documents(UID).findMany({
+          filters,
+          sort: 'dataVencimento:desc',
+          pagination: { page, pageSize }
+        });
+        data.push(...batch);
+      }
+      return { data, meta: { total } };
+    });
+  },
   async findOne(ctx) {
     return traced(strapi, 'GET /cobrancas/:id', async () => {
       const record = await strapi.documents(UID).findFirst({ filters: { codigoSolicitacao: ctx.params.id } });

@@ -30,6 +30,7 @@ module.exports = {
       observacao: { type: 'text' },
       payloadInter: { type: 'json' },
       dataSituacao: { type: 'datetime' },
+      lembretesEnviados: { type: 'json' },
     },
   },
 };

@@ -4,6 +4,12 @@ module.exports = {
     type: 'admin',
     routes: [
       { method: 'GET', path: '/cobrancas', handler: 'pagamentos.list' },
+      { method: 'GET', path: '/pagadores/:documento/cobrancas', handler: 'pagamentos.payerHistory' },
+      { method: 'GET', path: '/agendamentos', handler: 'agendamentos.list' },
+      { method: 'POST', path: '/agendamentos', handler: 'agendamentos.create' },
+      { method: 'PUT', path: '/agendamentos/:id', handler: 'agendamentos.update' },
+      { method: 'DELETE', path: '/agendamentos/:id', handler: 'agendamentos.remove' },
+      { method: 'POST', path: '/agendamentos/processar', handler: 'agendamentos.processDue' },
       { method: 'GET', path: '/cobrancas/:id', handler: 'pagamentos.findOne' },
       { method: 'PUT', path: '/cobrancas/:id', handler: 'pagamentos.update' },
       { method: 'POST', path: '/cobrancas', handler: 'pagamentos.create' },

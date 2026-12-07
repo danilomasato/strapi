@@ -55,6 +55,7 @@ Cadastre no Inter a URL pública `https://SEU-DOMINIO/api/gestao-pagamentos/webh
 ## Endpoints administrativos (autenticados pelo Strapi)
 
 - `GET /gestao-pagamentos/cobrancas`
+- `GET /gestao-pagamentos/pagadores/:documento/cobrancas` (histórico completo do pagador, sem depender dos filtros da listagem)
 - `POST /gestao-pagamentos/cobrancas`
 - `POST /gestao-pagamentos/cobrancas/:id/sincronizar`
 - `POST /gestao-pagamentos/cobrancas/:id/cancelar`
@@ -78,3 +79,72 @@ Na listagem, use **Detalhes** para abrir a ficha individual de uma cobrança. A 
 - Em modo real, a ficha é carregada por `GET /admin/gestao-pagamentos/cobrancas/:id`.
 - A atualização cadastral usa `PUT /admin/gestao-pagamentos/cobrancas/:id` e persiste somente nome, CPF/CNPJ, e-mail, telefone, identificador interno e observação no histórico local.
 - Valor e vencimento aparecem como consulta e não são alterados pela tela. Alterar uma cobrança já emitida diretamente no Banco Inter depende de operação disponibilizada pelo banco; este plugin não simula essa operação.
+
+## Agendamentos recorrentes por pagador
+
+O plugin também registra programações independentes por pagador. Acesse **Agendamentos** no cabeçalho do painel e cadastre pagador, CPF/CNPJ, valor, primeiro vencimento, frequência e data final opcional. Na ficha de uma cobrança existente há também a ação **Criar agendamento para este pagador**, que pré-preenche os dados conhecidos.
+
+- Frequências: semanal, quinzenal, mensal, trimestral, semestral e anual.
+- Cada programação possui status ativo, pausado ou encerrado, próxima execução e histórico dos códigos de cobrança emitidos.
+- O processamento automático está registrado para todos os dias às 09:00, fuso `America/Sao_Paulo`, usando o serviço cron do Strapi.
+- A rota administrativa `POST /admin/gestao-pagamentos/agendamentos/processar` permite executar manualmente a verificação de agendamentos vencidos.
+- A emissão de cada parcela é enviada ao Banco Inter e só avança a próxima data após o banco retornar um código de solicitação e o registro local da cobrança ser criado.
+- Se a emissão falhar, o agendamento permanece na mesma data para permitir nova tentativa após corrigir a causa. Verifique os logs `[GestaoPagamentos]` antes de reprocessar.
+- A nova collection `gp_agendamentos` é criada pelo Strapi ao iniciar/buildar o plugin; mantenha backup do banco antes de publicar alterações de schema.
+
+O cron executa no servidor do Strapi. Em instalações com múltiplas instâncias, configure apenas uma instância como responsável pelo cron ou use um mecanismo externo com lock distribuído para impedir execuções concorrentes.
+
+## Lembretes automáticos por e-mail
+
+O plugin envia e-mails automáticos para o endereço cadastrado no pagador por meio do endpoint PHP independente `dispatch-pagamentos.php`, hospedado na Hostinger. O PHP utiliza PHPMailer e a mesma configuração `email-config.php` já usada pelo `dispatch-landpage.php`; o arquivo original das landing pages não precisa ser alterado. O Strapi não utiliza `@strapi/plugin-email`, Nodemailer nem SMTP próprio para estes lembretes. A rotina é executada diariamente às **09:10 (America/Sao_Paulo)**.
+
+A régua padrão é:
+
+- 5 dias antes do vencimento;
+- 1 dia antes do vencimento;
+- no dia do vencimento;
+- 1 dia após o vencimento;
+- 5 dias após o vencimento.
+
+Cada etapa é registrada no campo `lembretesEnviados` da cobrança para evitar o reenvio diário do mesmo aviso. Antes de enviar, a rotina consulta a cobrança diretamente no Banco Inter e atualiza o status local. Se a consulta bancária falhar ou não retornar uma situação válida, o e-mail não é enviado. Cobranças pagas, canceladas ou sem e-mail cadastrado não recebem lembretes. O registro de envio é persistido somente após o provider confirmar o envio.
+
+**Configuração obrigatória:**
+
+1. Envie `dispatch-pagamentos.php` para a mesma pasta da Hostinger onde estão `dispatch-landpage.php`, `vendor/autoload.php` e `email-config.php`.
+2. Crie nessa pasta `pagamentos-config.php` com o conteúdo abaixo, usando um token aleatório forte:
+
+```php
+<?php
+return [
+    'api_token' => 'COLOQUE_AQUI_O_MESMO_TOKEN_DO_STRAPI',
+];
+```
+
+3. No `.env` do Strapi, configure:
+
+```env
+PAGAMENTOS_EMAIL_ENDPOINT=https://tudosobreap.com.br/dispatch-pagamentos.php
+PAGAMENTOS_EMAIL_TOKEN=COLOQUE_AQUI_O_MESMO_TOKEN_DO_PHP
+```
+
+O token deve ser idêntico nos dois lados e nunca deve ser colocado no frontend. O endpoint aceita somente POST autenticado por `Authorization: Bearer`. O arquivo PHP de pagamentos é separado do `dispatch-landpage.php`, utiliza o mesmo PHPMailer e `email-config.php`, envia ao e-mail do pagador e possui registro de idempotência em `pagamentos-mail-log/`. Garanta permissão de escrita para o PHP nesse diretório; proteja-o contra acesso HTTP direto (o script grava somente arquivos `.json` e `.lock`, mas a pasta deve ser bloqueada por regra do servidor). Não altere nem substitua o arquivo atual de landing pages.
+
+O cron executa às 09:10 (America/Sao_Paulo). Cada etapa é registrada no campo `lembretesEnviados` da cobrança para evitar reenvio. Antes de enviar, a rotina consulta a cobrança diretamente no Banco Inter; se a consulta falhar ou não retornar situação válida, o e-mail não é enviado. Cobranças pagas/canceladas ou sem e-mail não recebem lembretes. O registro Strapi é persistido somente após o endpoint PHP confirmar o envio.
+
+O campo `lembretesEnviados` é persistido na collection `gp_cobrancas`; faça backup do banco antes da atualização de schema. Em ambientes com múltiplas instâncias Strapi, mantenha apenas uma instância executando o cron ou configure lock distribuído para evitar envios duplicados.
+
+## Regras operacionais da interface
+
+- A lista principal mantém somente as ações de consulta **Histórico** e **Detalhes**. Sincronização bancária, PDF do boleto e solicitação de cancelamento ficam na ficha individual da cobrança.
+- A sincronização consulta o Banco Inter e atualiza o status e os dados de recebimento no histórico local. A solicitação de cancelamento não significa cancelamento confirmado; o status deve ser confirmado por sincronização ou callback do banco.
+- O histórico do pagador é consultado pelo CPF/CNPJ e não depende dos filtros ou dos primeiros 100 registros carregados na listagem.
+- Agendamentos encerrados são preservados como histórico em vez de excluídos definitivamente. Ao criar um agendamento a partir de uma cobrança, a primeira data de execução deve ser escolhida explicitamente para evitar emitir uma segunda cobrança na mesma data.
+- Na edição do agendamento, os campos de pagador, documento e formas de recebimento também são persistidos e validados.
+
+## Relatórios e acompanhamento de inadimplência
+
+- A tela principal apresenta os totais financeiros das cobranças listadas: valores recebidos, em aberto e vencidos. Os valores respeitam a busca e o filtro selecionados e refletem os registros carregados na tela (até 100 cobranças mais recentes).
+- A faixa de atraso distribui as cobranças com status `VENCIDO` em até 30 dias, de 31 a 60 dias e mais de 60 dias. A classificação considera a data de vencimento e o relógio local do navegador; o status continua sendo o status recebido do Banco Inter.
+- **Exportar CSV** gera uma planilha das cobranças atualmente listadas, respeitando a busca e o filtro. O histórico individual do pagador também pode ser exportado separadamente.
+- Nas cobranças pendentes ou vencidas, **Lembrar** abre o WhatsApp com uma mensagem sugerida e os dados da cobrança. O envio é manual: o operador pode revisar e editar o texto antes de enviar. O sistema não dispara mensagens automaticamente.
+- Esses recursos são relatórios e apoio operacional. Não efetuam baixa manual, não confirmam pagamentos, não aplicam multa/juros no Banco Inter e não executam repasses.

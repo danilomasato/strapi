@@ -964,6 +964,65 @@ export interface PluginContentReleasesReleaseAction
   };
 }
 
+export interface PluginGestaoPagamentosAgendamento
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'gp_agendamentos';
+  info: {
+    description: 'Programa\u00E7\u00E3o recorrente de cobran\u00E7as por pagador';
+    displayName: 'Agendamento de cobran\u00E7a';
+    pluralName: 'agendamentos';
+    singularName: 'agendamento';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    dataFim: Schema.Attribute.Date;
+    diaVencimento: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      >;
+    documentoPagador: Schema.Attribute.String & Schema.Attribute.Required;
+    emailPagador: Schema.Attribute.Email;
+    endereco: Schema.Attribute.JSON;
+    formasRecebimento: Schema.Attribute.JSON &
+      Schema.Attribute.DefaultTo<['BOLETO', 'PIX']>;
+    frequencia: Schema.Attribute.Enumeration<
+      ['SEMANAL', 'QUINZENAL', 'MENSAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL']
+    > &
+      Schema.Attribute.DefaultTo<'MENSAL'>;
+    historico: Schema.Attribute.JSON & Schema.Attribute.DefaultTo<[]>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::gestao-pagamentos.agendamento'
+    > &
+      Schema.Attribute.Private;
+    mensagem: Schema.Attribute.Text;
+    nome: Schema.Attribute.String & Schema.Attribute.Required;
+    pessoaPagadora: Schema.Attribute.String & Schema.Attribute.Required;
+    proximaExecucao: Schema.Attribute.Date & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    status: Schema.Attribute.Enumeration<['ATIVO', 'PAUSADO', 'ENCERRADO']> &
+      Schema.Attribute.DefaultTo<'ATIVO'>;
+    telefonePagador: Schema.Attribute.String;
+    ultimaCobranca: Schema.Attribute.String;
+    ultimoProcessamento: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    valorNominal: Schema.Attribute.Decimal & Schema.Attribute.Required;
+  };
+}
+
 export interface PluginGestaoPagamentosCobranca
   extends Struct.CollectionTypeSchema {
   collectionName: 'gp_cobrancas';
@@ -986,6 +1045,7 @@ export interface PluginGestaoPagamentosCobranca
     dataVencimento: Schema.Attribute.Date & Schema.Attribute.Required;
     documentoPagador: Schema.Attribute.String;
     emailPagador: Schema.Attribute.Email;
+    lembretesEnviados: Schema.Attribute.JSON;
     linhaDigitavel: Schema.Attribute.String;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
@@ -1474,6 +1534,7 @@ declare module '@strapi/strapi' {
       'api::tipo.tipo': ApiTipoTipo;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
+      'plugin::gestao-pagamentos.agendamento': PluginGestaoPagamentosAgendamento;
       'plugin::gestao-pagamentos.cobranca': PluginGestaoPagamentosCobranca;
       'plugin::i18n.locale': PluginI18NLocale;
       'plugin::review-workflows.workflow': PluginReviewWorkflowsWorkflow;

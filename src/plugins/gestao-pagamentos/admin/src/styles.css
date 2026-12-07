@@ -34,3 +34,19 @@
 .gp-back-button:hover{border-color:#bdb4f5;background:#f8f7ff;color:#4532cf}
 .gp-detail-panel>.gp-panel-heading{padding-bottom:21px}
 @media(max-width:520px){.gp-detail-back-row{margin-bottom:14px}.gp-back-button{width:100%}}
+
+/* Agendamentos recorrentes */
+.gp-schedules-panel .gp-list-heading{align-items:center}
+.gp-schedule-form{margin:18px 0 22px;padding:20px 22px;border:1px solid #e9e9f5;border-radius:12px;background:#fdfdff}
+.gp-schedules-panel .gp-list-heading .gp-header-actions{flex-wrap:wrap}
+.gp-schedules-panel .gp-table td:last-child{min-width:145px}
+@media(max-width:720px){.gp-schedule-form{padding:15px 12px}.gp-schedules-panel .gp-list-heading .gp-header-actions{width:100%;flex-direction:column}.gp-schedules-panel .gp-list-heading .gp-header-actions .gp-btn{width:100%}}
+/* Ações e botões de retorno alinhados no cabeçalho de cada tela. */
+.gp-panel-heading .gp-header-actions,.gp-list-heading .gp-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:720px){.gp-panel-heading{align-items:flex-start;flex-direction:column}.gp-panel-heading .gp-header-actions,.gp-list-heading .gp-header-actions{width:100%;justify-content:flex-start}.gp-panel-heading .gp-header-actions .gp-btn,.gp-list-heading .gp-header-actions .gp-btn{width:auto;flex:1}.gp-list-heading .gp-header-actions{flex-direction:row}}
+@media(max-width:440px){.gp-panel-heading .gp-header-actions,.gp-list-heading .gp-header-actions{flex-direction:column;align-items:stretch}.gp-panel-heading .gp-header-actions .gp-btn,.gp-list-heading .gp-header-actions .gp-btn{width:100%;flex:auto}}
+.gp-aging{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:-7px 0 22px;padding:15px 18px;border:1px solid #e8e9f5;border-radius:12px;background:#fff}.gp-aging>div{display:flex;flex:1 1 220px;flex-direction:column;gap:4px}.gp-aging>div strong{color:#303463;font-size:12px}.gp-aging>div small{color:#9295ad;font-size:10px}.gp-aging>span{display:flex;align-items:center;gap:9px;color:#6d7192;font-size:11px}.gp-aging>span b{display:grid;place-items:center;min-width:25px;height:25px;padding:0 6px;border-radius:8px;background:#f1f0fc;color:#5140d9;font-size:11px}.gp-stat strong{font-size:clamp(17px,1.5vw,24px)}
+@media(max-width:720px){.gp-aging{align-items:flex-start;gap:12px}.gp-aging>div{flex-basis:100%}.gp-aging>span{flex:1 1 125px}}
+
+/* Aviso operacional dos lembretes automáticos por e-mail. */
+.gp-email-reminder-banner{display:flex;align-items:flex-start;gap:12px;margin:0 0 20px;padding:15px 17px;border:1px solid #dce8f8;border-radius:12px;background:#f6f9ff;color:#344b70}.gp-email-reminder-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#e8f0ff;color:#416bc0}.gp-email-reminder-banner>div{display:flex;flex-direction:column;gap:4px}.gp-email-reminder-banner strong{font-size:12px;font-weight:750}.gp-email-reminder-banner small{color:#647895;font-size:11px;line-height:1.55}
